@@ -1,7 +1,10 @@
 llama-index-core
 llama-index-llms-ollama
-llama-index-embeddings-ollama
-llama-index-vector-stores-chroma
+llama-index-embeddings-huggingface
+llama-index-vector-stores-faiss
 llama-index-retrievers-bm25
-chromadb
-pypdf
+llama-index-postprocessor-sbert-rerank
+faiss-cpu
+pymupdf
+sentence-transformers
+torch

@@ -1,25 +1,46 @@
-# Hybrid-RAG Project (FAISS + BM25 + RRF)
+# Hybrid RAG Pipeline (FAISS + BM25 + RRF + Cross-Encoder)
 
-A production-style Retrieval-Augmented Generation (RAG) pipeline built for low-resource environments.
+A production-style, domain-agnostic Retrieval-Augmented Generation (RAG) pipeline optimized for local, low-resource environments.
 
-## Features
+This project was built to solve the common failure modes of naive vector-search RAG by implementing a dual-retriever architecture, Reciprocal Rank Fusion, and Cross-Encoder re-ranking.
 
-- **Hybrid Retrieval:** Combines Dense (FAISS) and Sparse (BM25) retrieval to catch both semantic meaning and exact keywords.
-- **Reciprocal Rank Fusion (RRF):** Fuses ranked lists from both retrievers to improve context precision.
-- **Local & Private:** Runs entirely locally using Llama 3.2 via Ollama and HuggingFace embeddings.
-- **Low-RAM Optimized:** Implemented custom context windows and CPU-thread limits to bypass GPU memory crashes on consumer hardware.
-- **Strict Grounding:** Uses a custom QA prompt template to prevent hallucinations and enforce citations.
+## 🧠 Architecture
 
-## Architecture
+1. **Data Ingestion:** Uses **PyMuPDF** to extract clean text from complex PDFs (bypassing standard PDF parsing errors).
+2. **Hybrid Retrieval:**
+   - **Dense (FAISS):** Captures semantic meaning using HuggingFace `all-MiniLM-L6-v2` embeddings.
+   - **Sparse (BM25):** Captures exact keyword matches (e.g., "BLEU", "ReAct").
+3. **Fusion (RRF):** Merges both ranked lists using Reciprocal Rank Fusion to balance semantic and keyword relevance.
+4. **Re-ranking:** Uses a **Cross-Encoder (SBERT `ms-marco-MiniLM-L-2-v2`)** to strictly re-order the top chunks and prevent context dilution.
+5. **Generation:** Local **Llama 3.2 3B** via Ollama, using a strict QA prompt to eliminate hallucinations.
 
-1. **Data Ingestion:** PDFs -> HuggingFace Embeddings (all-MiniLM-L6-v2) -> FAISS Vector Store.
-2. **Retrieval:** Query goes to FAISS (top-10) and BM25 (top-10).
-3. **Fusion:** RRF combines both lists -> top-5 final chunks.
-4. **Generation:** Llama 3.2 3B generates the answer using only the retrieved context.
+## ⚡ Low-RAM Optimization
 
-## How to Run
+Running local LLMs on consumer hardware (7GB RAM) often results in Out-Of-Memory (OOM) crashes. This project solves that by:
 
-1. `pip install -r requirements.txt`
-2. Ensure Ollama is running (`ollama serve`) and `llama3.2:3b` is pulled.
-3. Add PDFs to the `data/` folder.
-4. Run `python main.py`.
+- Forcing CPU execution (`num_gpu: 0`) to avoid integrated GPU crashes.
+- Setting strict thread limits and context windows (`num_ctx: 1024`).
+- Using lightweight HuggingFace embeddings instead of relying on Ollama for embeddings.
+
+## 🚀 How to Run
+
+1. **Clone the repo and set up environment:**
+   ```bash
+   python -m venv .venv
+   # Windows: .venv\Scripts\activate
+   # Mac/Linux: source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+2. **Start Ollama and pull the model:**
+   ```bash
+   ollama serve
+   ollama pull llama3.2:3b
+   ```
+3. **Add Data:**
+
+Place any PDF(s) inside the data/ folder.
+
+4. **Run the pipeline:**
+   ```bash
+   python main.py
+   ```
